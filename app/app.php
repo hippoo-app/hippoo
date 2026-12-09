@@ -11,14 +11,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'admin_enqueue_scripts', 'hippoo_page_style' );
 
 function hippoo_page_style( $hook ) {
-    wp_deregister_style( 'select2' );
-    wp_deregister_script( 'select2' );
+    if ( 'toplevel_page_hippoo_setting_page' === $hook ) {
+        wp_enqueue_style( 'hippoo-select2', HIPPOO_URL . 'assets/css/select2.min.css', [], '4.0.13' );
+        wp_enqueue_script( 'hippoo-select2', HIPPOO_URL . 'assets/js/select2.min.js', [ 'jquery' ], '4.0.13', true );
+    }
 
-    wp_enqueue_style( 'select2', HIPPOO_URL . 'css/select2.min.css', [], '4.0.13' );
-    wp_enqueue_script( 'select2', HIPPOO_URL . 'js/select2.min.js', [ 'jquery' ], '4.0.13', true );
-
-    wp_enqueue_style( 'hippoo-admin-style', HIPPOO_URL . 'css/admin-style.css', null, HIPPOO_VERSION );
-    wp_enqueue_script( 'hippoo-admin-script', HIPPOO_URL . 'js/admin-script.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-tooltip' ], HIPPOO_VERSION, true );
+    wp_enqueue_style( 'hippoo-admin-style', HIPPOO_URL . 'assets/css/admin-style.css', null, HIPPOO_VERSION );
+    wp_enqueue_script( 'hippoo-admin-script', HIPPOO_URL . 'assets/js/admin-script.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-tooltip', 'hippoo-select2' ], HIPPOO_VERSION, true );
     
     wp_localize_script( 'hippoo-admin-script', 'hippoo', [
         'ajax_url' => admin_url( 'admin-ajax.php' ),
@@ -28,7 +27,7 @@ function hippoo_page_style( $hook ) {
 
 /** Loads the Hippoo Invoice module if enabled in the plugin settings. */
 define( 'HIPPOO_INVOICE_PLUGIN_PATH', HIPPOO_PATH . 'invoice/' );
-define( 'HIPPOO_INVOICE_PLUGIN_URL', plugins_url( 'hippoo' ) . '/invoice/' );
+define( 'HIPPOO_INVOICE_PLUGIN_URL', HIPPOO_URL . 'invoice/' );
 
 $hippoo_options = get_option( 'hippoo_settings', [] );
 if ( ! empty( $hippoo_options['invoice_plugin_enabled'] ) ) {
@@ -160,7 +159,7 @@ function hippoo_display_rest_api_error_banner() {
     ?>
     <div class="notice notice-error <?php echo $is_settings_page ? '' : 'is-dismissible'; ?> hippoo-rest-api-error">
         <div class="logo-wrapper">
-            <img src="<?php echo esc_url( HIPPOO_URL . 'images/icon.png' ); ?>" alt="<?php esc_attr_e( 'Hippoo Logo', 'hippoo' ); ?>" class="hippoo-logo">
+            <img src="<?php echo esc_url( HIPPOO_URL . 'assets/images/icon.png' ); ?>" alt="<?php esc_attr_e( 'Hippoo Logo', 'hippoo' ); ?>" class="hippoo-logo">
         </div>
         <div class="content">
             <h4><?php esc_html_e( 'Hippoo app can’t connect to your WooCommerce', 'hippoo' ); ?></h4>
@@ -211,7 +210,7 @@ function hippoo_display_upgrade_banner() {
     if ( $license_status === 'basic' ) : ?>
         <div class="hippoo-upgrade-banner">
             <div class="logo-wrapper">
-                <img src="<?php echo esc_url( HIPPOO_URL . 'images/premium.png' ); ?>" class="hippoo-logo" />
+                <img src="<?php echo esc_url( HIPPOO_URL . 'assets/images/premium.png' ); ?>" class="hippoo-logo" />
             </div>
 
             <div class="content">

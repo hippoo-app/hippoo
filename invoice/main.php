@@ -17,16 +17,7 @@ function hippoo_enqueue_scripts() {
     wp_enqueue_style(  'hippoo-styles', HIPPOO_INVOICE_PLUGIN_URL . 'assets/css/admin-style.css', null, HIPPOO_VERSION );
     wp_enqueue_script( 'hippoo-scripts', HIPPOO_INVOICE_PLUGIN_URL . 'assets/js/admin-script.js', [ 'jquery', 'jquery-ui-core', 'jquery-ui-tooltip' ], HIPPOO_VERSION, true );
 }
-add_action('admin_head', 'hippoo_force_admin_styles', 9999);
-function hippoo_force_admin_styles() {
-    ?>
-    <style type="text/css">
-        .barcode-tooltip {
-            background-color: #ffffff !important;
-        }
-    </style>
-    <?php
-}
+
 add_action( 'woocommerce_init', 'hippoo_invoice_load' );
 function hippoo_invoice_load() {
     require_once HIPPOO_INVOICE_PLUGIN_PATH . 'helper.php';
