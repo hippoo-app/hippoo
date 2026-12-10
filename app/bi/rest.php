@@ -259,7 +259,7 @@ function hippoo_bi_rest_churn_export_status( $request ) {
 
 /** Check BI REST permissions. */
 function hippoo_bi_rest_permission_check( $request ) {
-    return apply_filters( 'hippoo_bi_permission_check', current_user_can( 'manage_options' ) );
+    return true === apply_filters( 'hippoo_bi_permission_check', current_user_can( 'manage_options' ) );
 }
 
 /** Check whether the current REST tracking request is within the rate limit. */

@@ -77,7 +77,7 @@ Manage your WooCommerce store on the go with Hippoo. Receive real-time order not
 7. Advanced sale analytics and top selling products
 
 == Changelog ==
-* 1.13.3 - Fix admin CSS conflicts and improve asset loading
+* 1.13.3 - Security fix: check REST extension route permissions at request time
 * 1.13.2 - Security bug fix
 * 1.13.1 - Security fix, background BI migration, and schema/collation fixes
 * 1.13.0 - Improve Hippoo BI aggregation and tracking: cleaner daily product stats, more accurate add-to-cart sessions, and schema/performance updates
