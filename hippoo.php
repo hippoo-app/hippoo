@@ -32,9 +32,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'HIPPOO_VERSION', '1.13.3' );
 define( 'HIPPOO_MAIN_FILE_PATH', __FILE__ );
 define( 'HIPPOO_PATH', plugin_dir_path( __FILE__ ) );
-define( 'HIPPOO_URL', plugin_dir_url( __FILE__ ) . 'assets/' );
+define( 'HIPPOO_URL', plugin_dir_url( __FILE__ ) );
 define( 'HIPPOO_PROXY_NOTIFICTION_URL', 'https://hippoo.app/wp-json/woohouse/v1/fb/proxy_notification' );
-
 
 require_once HIPPOO_PATH . 'vendor/autoload.php';
 

@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'wp_enqueue_scripts', 'hippoo_bi_track_enqueue_scripts' );
 
 function hippoo_bi_track_enqueue_scripts() {
-    wp_enqueue_script( 'hippoo-bi-tracker', HIPPOO_URL . 'js/bi-tracker.js', [], HIPPOO_VERSION, true );
+    wp_enqueue_script( 'hippoo-bi-tracker', HIPPOO_URL . 'assets/js/bi-tracker.js', [], HIPPOO_VERSION, true );
 
     wp_localize_script( 'hippoo-bi-tracker', 'hippooBI', [
         'rest_url'   => rest_url('hippoo/v1/bi/track'),
