@@ -1,7 +1,3 @@
-* {
-    box-sizing: inherit;
-}
-
 #adminmenu #toplevel_page_hippoo_settings div.wp-menu-image img {
     width: 30px;
     height: 30px;
@@ -148,6 +144,7 @@
     max-width: 100%;
     position: relative;
     padding-bottom: 0;
+    box-sizing: border-box;
 }
 
 #hippoo_settings .form-table tr.custom-css-row td {
@@ -414,25 +411,6 @@
     top: auto !important;
 }
 
-.google-button {
-    display: flex;
-    text-decoration: none;
-    color: #000000;
-    padding: 10px 25px;
-    border-radius: 5px;
-    border: 1px solid #CECECE;
-    box-shadow: 0px 2px 3px 0px #00000012;
-}
-
-.google-button:focus {
-    box-shadow: none;
-}
-
-.google-button strong {
-    padding: 0 5px;
-    color: #000000;
-}
-
 /* API Error Notice */
 
 .hippoo-rest-api-error {
@@ -609,6 +587,7 @@
     align-items: flex-start;
     justify-content: space-between;
     vertical-align: middle;
+    box-sizing: border-box;
 }
 
 #hippoo_settings .introduction .qrcode {
@@ -623,6 +602,26 @@
 
 #hippoo_settings .introduction .qrcode img {
     margin: 0 auto;
+}
+
+#hippoo_settings .introduction .google-button {
+    display: flex;
+    text-decoration: none;
+    color: #000000;
+    padding: 10px 25px;
+    border-radius: 5px;
+    border: 1px solid #CECECE;
+    box-shadow: 0px 2px 3px 0px #00000012;
+    box-sizing: border-box;
+}
+
+#hippoo_settings .introduction .google-button:focus {
+    box-shadow: none;
+}
+
+#hippoo_settings .introduction .google-button strong {
+    padding: 0 5px;
+    color: #000000;
 }
 
 /* Carousel */
@@ -1169,6 +1168,7 @@
     margin: 0 !important;
     position: relative !important;
     border: none !important;
+    box-sizing: border-box;
 }
 
 .hippoo-select2 + .select2-container .select2-selection__choice > span:not(.select2-selection__choice__remove) {

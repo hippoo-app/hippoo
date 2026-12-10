@@ -14,7 +14,7 @@ function hippoo_settings_register_menu() {
         'manage_options',
         'hippoo_setting_page',
         'hippoo_settings_render_page',
-        HIPPOO_URL . '/images/icon.svg'
+        HIPPOO_URL . 'assets/images/icon.svg'
     );
 }
 
@@ -169,7 +169,6 @@ function hippoo_settings_register_tab_panels( $contents ) {
 
     $contents['app'] = function () {
         ob_start();
-        $inv_url = defined( 'HIPPOO_INVOICE_PLUGIN_URL' ) ? HIPPOO_INVOICE_PLUGIN_URL : HIPPOO_URL;
         ?>
         <div class="introduction">
             <div class="details">
@@ -192,11 +191,11 @@ function hippoo_settings_register_tab_panels( $contents ) {
         <div id="image-carousel">
             <div class="carousel-wrapper">
                 <div class="carousel-inner">
-                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'images/android-app/1.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 1', 'hippoo' ); ?>" />
-                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'images/android-app/2.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 2', 'hippoo' ); ?>" />
-                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'images/android-app/3.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 3', 'hippoo' ); ?>" />
-                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'images/android-app/4.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 4', 'hippoo' ); ?>" />
-                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'images/android-app/5.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 5', 'hippoo' ); ?>" />
+                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'assets/images/android-app/1.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 1', 'hippoo' ); ?>" />
+                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'assets/images/android-app/2.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 2', 'hippoo' ); ?>" />
+                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'assets/images/android-app/3.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 3', 'hippoo' ); ?>" />
+                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'assets/images/android-app/4.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 4', 'hippoo' ); ?>" />
+                    <img class="carousel-image" src="<?php echo esc_url( HIPPOO_URL . 'assets/images/android-app/5.png' ); ?>" alt="<?php esc_attr_e( 'App screenshot 5', 'hippoo' ); ?>" />
                 </div>
             </div>
             <div class="carousel-nav">
