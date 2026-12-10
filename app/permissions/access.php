@@ -560,7 +560,12 @@ function hippoo_permissions_filter_system_info_response( $plugins_info, $request
     return array_values( $filtered );
 }
 
-/** Override extension permission callbacks according to the current role. */
+/**
+ * Override extension permission callbacks according to the current role.
+ *
+ * Runs at request time (from hippoo_rest_check_external_route_permission), so
+ * the current user here is the one the request is dispatched as.
+ */
 function hippoo_permissions_override_extension_permission_callback( $default_callback, $route, $handler ) {
     // Only core plugin routes are governed by this setting.
     $route = (string) $route;
@@ -586,12 +591,37 @@ function hippoo_permissions_override_extension_permission_callback( $default_cal
     }
 
     return function ( $request ) use ( $allowed_slugs ) {
+        // Re-check who the user is when the callback runs; nothing about the
+        // user may be assumed from when the callback was built.
+        if ( ! is_user_logged_in() ) {
+            return false;
+        }
+
+        if ( true !== hippoo_permissions_has_role_access( 'app_features', 'access_extensions' ) ) {
+            return false;
+        }
+
         $slug = sanitize_text_field( $request['plugin'] ?? '' );
         $parts = explode( '/', trim( $slug, '/' ) );
         $extension_slug = $parts[0] ?? '';
 
-        return in_array( $extension_slug, $allowed_slugs, true );
+        // Collection requests (list, install) carry no plugin and are not allowed here.
+        if ( '' === $extension_slug || ! in_array( $extension_slug, $allowed_slugs, true ) ) {
+            return false;
+        }
+
+        return current_user_can( hippoo_permissions_plugin_capability_for_method( $request->get_method() ) );
     };
+}
+
+/** WordPress capability needed for a request method on a single-plugin route. */
+function hippoo_permissions_plugin_capability_for_method( $method ) {
+    switch ( strtoupper( (string) $method ) ) {
+        case 'DELETE':
+            return 'delete_plugins';
+        default: // GET, POST, PUT, PATCH: read or change activation status.
+            return 'activate_plugins';
+    }
 }
 
 
@@ -599,19 +629,24 @@ function hippoo_permissions_override_extension_permission_callback( $default_cal
 // BI
 // ---------------------------------------------------------------------------
 
-/** Override Hippoo BI permission according to the current role. */
-function hippoo_permissions_override_bi_permission_callback( $default_callback ) {
+/**
+ * Override Hippoo BI permission according to the current role.
+ *
+ * Returns a real boolean: the value is used directly as the permission result,
+ * and WordPress treats any non-empty string (even '__return_false') as allowed.
+ */
+function hippoo_permissions_override_bi_permission_callback( $default ) {
     $access = hippoo_permissions_has_role_access( 'analytics', 'show_bi_analytics' );
 
     if ( true === $access ) {
-        return '__return_true';
+        return true;
     }
 
     if ( false === $access ) {
-        return '__return_false';
+        return false;
     }
 
-    return $default_callback;
+    return $default;
 }
 
 

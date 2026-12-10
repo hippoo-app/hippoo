@@ -82,7 +82,8 @@ function hippoo_rest_re_register_external_routes() {
     $new_namespace = 'wc-hippoo/v1/ext';
 
     foreach ( $endpoints as $route => $handlers ) {
-        if ( 0 === strpos( $route, 'wc-hippoo/v1' ) ) {
+        // Route keys start with a slash; don't copy Hippoo's own routes.
+        if ( 0 === strpos( $route, '/wc-hippoo/v1' ) ) {
             continue;
         }
 
@@ -91,13 +92,6 @@ function hippoo_rest_re_register_external_routes() {
                 ? implode( ',', array_keys( $handler['methods'] ) )
                 : $handler['methods'];
 
-            $permission = apply_filters(
-                'hippoo_extension_permission_check',
-                'hippoo_rest_is_admin',
-                $route,
-                $handler
-            );
-
             register_rest_route(
                 $new_namespace,
                 $route,
@@ -105,11 +99,55 @@ function hippoo_rest_re_register_external_routes() {
                     'methods'             => $methods,
                     'callback'            => $handler['callback'],
                     'args'                => $handler['args'] ?? [],
-                    'permission_callback' => $permission,
+                    'permission_callback' => hippoo_rest_external_route_permission_callback( $route, $handler ),
                 )
             );
         }
     }
+}
+
+/**
+ * Build the permission callback for a copied /wc-hippoo/v1/ext route.
+ *
+ * The returned closure holds only the route and handler, never anything about
+ * the current user. Who the user is and what they may do is resolved when the
+ * request is dispatched, after WordPress has verified the REST nonce (and reset
+ * the user to logged-out if the nonce is missing), not at rest_api_init.
+ */
+function hippoo_rest_external_route_permission_callback( $route, $handler ) {
+    return function ( $request ) use ( $route, $handler ) {
+        return hippoo_rest_check_external_route_permission( $request, $route, $handler );
+    };
+}
+
+/** Request-time permission check for a copied /wc-hippoo/v1/ext route. */
+function hippoo_rest_check_external_route_permission( $request, $route, $handler ) {
+    if ( ! is_user_logged_in() ) {
+        return new WP_Error(
+            'rest_forbidden',
+            __( 'Sorry, you are not allowed to do that.', 'hippoo' ),
+            array( 'status' => rest_authorization_required_code() )
+        );
+    }
+
+    $permission = apply_filters(
+        'hippoo_extension_permission_check',
+        'hippoo_rest_is_admin',
+        $route,
+        $handler
+    );
+
+    if ( ! is_callable( $permission ) ) {
+        return false;
+    }
+
+    $result = call_user_func( $permission, $request );
+
+    if ( is_wp_error( $result ) ) {
+        return $result;
+    }
+
+    return true === $result;
 }
 
 
