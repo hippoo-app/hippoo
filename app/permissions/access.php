@@ -75,13 +75,11 @@ function hippoo_permissions_override_woocommerce_permissions( $permission, $cont
     }
 
     // The request's own method, so ?_method= and method-override headers count.
-    $method = $request->get_method();
-
-    if ( ! empty( $perms['general']['read_only'] ) && hippoo_permissions_is_write_method( $method ) ) {
+    if ( ! empty( $perms['general']['read_only'] ) && hippoo_permissions_is_write_method( $request->get_method() ) ) {
         return false;  // Proper 403
     }
 
-    if ( hippoo_permissions_request_is_granted( $request->get_route(), $method ) ) {
+    if ( hippoo_permissions_request_is_granted( $request ) ) {
         return true;
     }
 
@@ -90,7 +88,8 @@ function hippoo_permissions_override_woocommerce_permissions( $permission, $cont
 
 /** Block REST requests that are not allowed for the current user's role. */
 function hippoo_permissions_block_unauthorized_access( $response, $server, $request ) {
-    $route = untrailingslashit( $request->get_route() );
+    // WordPress matches routes case-insensitively.
+    $route = strtolower( untrailingslashit( $request->get_route() ) );
 
     // Order notes
     if ( 0 === strpos( $route, '/wc/v' ) && false !== strpos( $route, '/orders/notes' ) ) {
@@ -261,13 +260,13 @@ function hippoo_permissions_filter_orders_response( $response, $order, $request 
     $data = $response->get_data();
 
     // The order key opens the customer's order page. Without access to the customer's
-    // details it is only given for orders awaiting payment, which need it for the pay link.
+    // details it is only given for orders awaiting a first payment, which need it for the pay link.
     if (
         (
             false === hippoo_permissions_has_role_access( 'orders', 'order_details' ) ||
             false === hippoo_permissions_has_role_access( 'orders', 'customer_info' )
         ) &&
-        ! $order->needs_payment()
+        ( ! $order->needs_payment() || $order->get_date_paid() )
     ) {
         $data['order_key']   = '';
         $data['payment_url'] = '';
@@ -397,7 +396,8 @@ function hippoo_permissions_filter_orders_response( $response, $order, $request 
 
 /** Reduce payment gateways to what the app shows; their settings can hold API secrets. */
 function hippoo_permissions_filter_payment_gateway_response( $response, $gateway, $request ) {
-    if ( ! is_array( hippoo_permissions_get_user_permissions() ) ) {
+    // Someone who manages WooCommerce already sees these settings in wp-admin.
+    if ( ! is_array( hippoo_permissions_get_user_permissions() ) || current_user_can( 'manage_woocommerce' ) ) {
         return $response;
     }
 
@@ -409,7 +409,7 @@ function hippoo_permissions_filter_payment_gateway_response( $response, $gateway
 
 /** Hide order counts when the current role cannot access them. */
 function hippoo_permissions_filter_order_count_response( $response, $handler, $request ) {
-    $route = untrailingslashit( $request->get_route() );
+    $route = strtolower( untrailingslashit( $request->get_route() ) );
 
     if ( 0 === strpos( $route, '/wc/v' ) && false !== strpos( $route, '/orders' ) ) {
         if ( is_wp_error( $response ) ) {

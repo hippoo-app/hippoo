@@ -11,8 +11,8 @@ require __DIR__ . '/permissions_stubs.php';
 // ---------------------------------------------------------------------------
 
 /** Override result for $method $route as the current user, starting from $permission. */
-function decide( $method, $route, $permission = false ) {
-    $request = new WP_REST_Request( $method, $route );
+function decide( $method, $route, $permission = false, $url = array(), $params = array() ) {
+    $request = new WP_REST_Request( $method, $route, $url, $params );
     hippoo_permissions_track_request_start( null, array(), $request );
     $result = hippoo_permissions_override_woocommerce_permissions( $permission, 'read', 0, 'any' );
     hippoo_permissions_track_request_end( null, array(), $request );
@@ -98,6 +98,8 @@ foreach ( array(
     '/wc/v3/orders/12/../../settings',
     '/wc/v3/ordersx',
     '/wc/v4/orders',
+    '/wc/v1/orders',
+    '/wc/v3/settings/general/batch',
     '/wc-hippoo/v1/ext/wc/v3/orders',
     '/wc/v3/payment_gateways/bacs',
     '/x/wc/v3/orders',
@@ -117,6 +119,20 @@ ok( null === hippoo_permissions_find_grant_rule( '/wc/v3/refunds', 'POST' ), 're
 ok( null === hippoo_permissions_find_grant_rule( '/wc/v3/payment_gateways', 'PUT' ), 'payment gateways are read only' );
 ok( null !== hippoo_permissions_find_grant_rule( '/wc/v3/settings/general/woocommerce_store_city', 'PUT' ), 'general settings can be written' );
 ok( null === hippoo_permissions_find_grant_rule( '/wc/v3/settings/advanced', 'GET' ), 'other settings groups are not granted' );
+
+// test_path_parameter_override_denied
+as_role( 'warehouse', array( 'warehouse' => array( 'general' => array( 'enable_access' => 1 ), 'settings' => array( 'show_shop_settings' => 1 ), 'products' => array( 'access_products' => 1 ) ) ) );
+$path = array( 'group_id' => 'general' );
+ok( true === decide( 'GET', '/wc/v3/settings/general', false, $path ), 'general settings granted' );
+ok( false === decide( 'GET', '/wc/v3/settings/general', false, $path, array( 'group_id' => 'advanced' ) ), 'another group in the query is denied' );
+ok( false === decide( 'GET', '/wc/v3/settings/general', false, $path, array( 'group_id' => array( 'general' ) ) ), 'a non-scalar path parameter is denied' );
+ok( true === decide( 'PUT', '/wc/v3/products/12', false, array( 'id' => '12' ), array( 'id' => 12 ) ), 'the same id repeated in the body is fine' );
+
+// test_blocklist_ignores_case
+as_role( 'warehouse', array( 'warehouse' => $grant ) );
+foreach ( array( '/wc/v3/orders', '/WC/V3/orders', '/wc/v3/ORDERS' ) as $route ) {
+    ok( is_wp_error( hippoo_permissions_block_unauthorized_access( null, null, new WP_REST_Request( 'GET', $route ) ) ), "blocked: $route" );
+}
 
 // test_needs_all_required
 as_role( 'warehouse', array( 'warehouse' => array(

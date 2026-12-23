@@ -14,7 +14,17 @@ class WP_Error {
 class WP_REST_Request {
     private $method;
     private $route;
-    function __construct( $method = 'GET', $route = '' ) { $this->method = $method; $this->route = $route; }
+    private $url;
+    private $params;
+    /** $url: parameters from the path. $params: query or body parameters, which win over the path as in WordPress. */
+    function __construct( $method = 'GET', $route = '', $url = array(), $params = array() ) {
+        $this->method = $method;
+        $this->route  = $route;
+        $this->url    = $url;
+        $this->params = $params;
+    }
+    function get_url_params() { return $this->url; }
+    function get_param( $key ) { return $this->params[ $key ] ?? $this->url[ $key ] ?? null; }
     function get_method() { return $this->method; }
     function get_route() { return $this->route; }
 }
@@ -39,6 +49,7 @@ function is_wp_error( $thing ) { return $thing instanceof WP_Error; }
 function untrailingslashit( $value ) { return rtrim( $value, '/\\' ); }
 function wp_get_current_user() { return new Test_User( $GLOBALS['__roles'] ); }
 function is_user_logged_in() { return ! empty( $GLOBALS['__roles'] ); }
+function current_user_can( $capability ) { return in_array( $capability, $GLOBALS['__caps'] ?? array(), true ); }
 function get_option( $name, $default = false ) {
     return 'hippoo_permissions_settings' === $name ? $GLOBALS['__settings'] : $default;
 }

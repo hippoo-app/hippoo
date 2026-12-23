@@ -217,6 +217,36 @@ if ( ! empty( $order_id ) ) {
     $ok( 201 === $status, "full access: add an order note ($status)" );
 }
 
+// --- Ways around the granted routes ---
+foreach ( array(
+    array( 'GET', '/wc/v3/settings/general', null, array( 'group_id' => 'advanced' ) ),
+    array( 'GET', '/wc/v2/settings/general', null, array( 'group_id' => 'products' ) ),
+    array( 'PUT', '/wc/v3/settings/general/woocommerce_cart_page_id', array( 'group_id' => 'advanced', 'value' => (string) get_option( 'woocommerce_cart_page_id' ) ), array() ),
+    array( 'POST', '/wc/v3/settings/general/batch', array( 'update' => array() ), array() ),
+    array( 'GET', '/wc/v1/orders', null, array() ),
+    array( 'GET', '/wc/v1/products', null, array() ),
+) as $case ) {
+    list( $status ) = $call( 'hippoo_t_warehouse', $case[0], $case[1], $case[2], $case[3] );
+    $ok( 403 === $status, "not a way around: {$case[0]} {$case[1]} " . wp_json_encode( $case[3] ) . " ($status)" );
+}
+$no_customer = $all;
+$no_customer['orders']['customer_info'] = 0;
+$settings( $no_customer );
+$paid = wc_create_order();
+$fee  = new WC_Order_Item_Fee();
+$fee->set_name( 'Test' );
+$fee->set_total( '5' );
+$paid->add_item( $fee );
+$paid->calculate_totals();
+$paid->set_status( 'completed' );
+$paid_id   = $paid->save();
+$cleanup[] = function () use ( $paid_id ) {
+    wc_get_order( $paid_id )->delete( true );
+};
+list( $status, $order ) = $call( 'hippoo_t_warehouse', 'PUT', "/wc/v3/orders/$paid_id", array( 'status' => 'pending' ) );
+$ok( 200 === $status && '' === $order['order_key'], "paid order set back to pending keeps its key hidden ($status)" );
+$settings( $all );
+
 // --- Invoice and shipping label (Hippoo routes that use WooCommerce's permission check) ---
 $old_hippoo = get_option( 'hippoo_settings' );
 $cleanup[]  = function () use ( $old_hippoo ) {
