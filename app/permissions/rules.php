@@ -27,31 +27,34 @@ function hippoo_permissions_grant_rules() {
     $any  = array();
 
     $rows = array(
-        array( 'orders(?:/\d+)?', $any, array( array( 'orders', 'access_orders' ) ) ),
-        array( 'orders/\d+/notes(?:/\d+)?', $any, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'order_notes' ) ) ),
-        array( '(?:orders/\d+/)?refunds(?:/\d+)?', $read, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'order_totals' ) ) ),
-        array( 'products(?:/\d+)?', $any, array( array( 'products', 'access_products' ) ) ),
-        array( 'products/\d+/variations(?:/\d+)?', $any, array( array( 'products', 'access_products' ) ) ),
-        array( 'products/categories(?:/\d+)?', $any, array( array( 'products', 'access_categories' ) ) ),
-        array( 'products/tags(?:/\d+)?', $any, array( array( 'products', 'access_tags' ) ) ),
-        array( 'products/brands(?:/\d+)?', $any, array( array( 'products', 'access_brands' ) ) ),
-        array( 'products/shipping_classes(?:/\d+)?', $any, array( array( 'products', 'access_shipping_classes' ) ) ),
-        array( 'products/attributes(?:/\d+(?:/terms(?:/\d+)?)?)?', $any, array( array( 'products', 'access_attributes' ) ) ),
-        array( 'products/reviews(?:/\d+)?', $any, array( array( 'reviews', 'access_reviews' ) ) ),
-        array( 'customers(?:/\d+)?', $any, array( array( 'customers', 'access_customers' ) ) ),
-        array( 'coupons(?:/\d+)?', $any, array( array( 'coupons', 'access_coupons' ) ) ),
-        array( 'reports/(?:sales|top_sellers|orders/totals)', $read, array( array( 'analytics', 'show_sale_analytics' ) ) ),
-        array( 'settings/general(?:/[\w-]+)?', $any, array( array( 'settings', 'show_shop_settings' ) ) ),
-        array( 'data/(?:currencies(?:/current)?|countries)', $read, array( array( 'general', 'enable_access' ) ) ),
-        array( 'shipping_methods', $read, array( array( 'general', 'enable_access' ) ) ),
-        array( 'payment_gateways', $read, array( array( 'orders', 'access_orders' ) ) ),
-        array( 'taxes/classes', $read, array( array( 'products', 'access_products' ) ) ),
+        array( 'wc/v[1-3]/orders(?:/\d+)?', $any, array( array( 'orders', 'access_orders' ) ) ),
+        array( 'wc/v[1-3]/orders/\d+/notes(?:/\d+)?', $any, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'order_notes' ) ) ),
+        array( 'wc/v[1-3]/(?:orders/\d+/)?refunds(?:/\d+)?', $read, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'order_totals' ) ) ),
+        array( 'wc/v[1-3]/products(?:/\d+)?', $any, array( array( 'products', 'access_products' ) ) ),
+        array( 'wc/v[1-3]/products/\d+/variations(?:/\d+)?', $any, array( array( 'products', 'access_products' ) ) ),
+        array( 'wc/v[1-3]/products/categories(?:/\d+)?', $any, array( array( 'products', 'access_categories' ) ) ),
+        array( 'wc/v[1-3]/products/tags(?:/\d+)?', $any, array( array( 'products', 'access_tags' ) ) ),
+        array( 'wc/v[1-3]/products/brands(?:/\d+)?', $any, array( array( 'products', 'access_brands' ) ) ),
+        array( 'wc/v[1-3]/products/shipping_classes(?:/\d+)?', $any, array( array( 'products', 'access_shipping_classes' ) ) ),
+        array( 'wc/v[1-3]/products/attributes(?:/\d+(?:/terms(?:/\d+)?)?)?', $any, array( array( 'products', 'access_attributes' ) ) ),
+        array( 'wc/v[1-3]/products/reviews(?:/\d+)?', $any, array( array( 'reviews', 'access_reviews' ) ) ),
+        array( 'wc/v[1-3]/customers(?:/\d+)?', $any, array( array( 'customers', 'access_customers' ) ) ),
+        array( 'wc/v[1-3]/coupons(?:/\d+)?', $any, array( array( 'coupons', 'access_coupons' ) ) ),
+        array( 'wc/v[1-3]/reports/(?:sales|top_sellers|orders/totals)', $read, array( array( 'analytics', 'show_sale_analytics' ) ) ),
+        array( 'wc/v[1-3]/settings/general(?:/[\w-]+)?', $any, array( array( 'settings', 'show_shop_settings' ) ) ),
+        array( 'wc/v[1-3]/data/(?:currencies(?:/current)?|countries)', $read, array( array( 'general', 'enable_access' ) ) ),
+        array( 'wc/v[1-3]/shipping_methods', $read, array( array( 'general', 'enable_access' ) ) ),
+        array( 'wc/v[1-3]/payment_gateways', $read, array( array( 'orders', 'access_orders' ) ) ),
+        array( 'wc/v[1-3]/taxes/classes', $read, array( array( 'products', 'access_products' ) ) ),
+        // Hippoo's own invoice routes reuse WooCommerce's customer permission check.
+        array( 'wc-hippoo-invoice/v1/invoice/\d+', $read, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'invoice' ) ) ),
+        array( 'wc-hippoo-invoice/v1/shipping-label/\d+', $read, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'shipping_label' ) ) ),
     );
 
     $rules = array();
     foreach ( $rows as $row ) {
         $rules[] = array(
-            'pattern' => '#^/wc/v[1-3]/' . $row[0] . '$#',
+            'pattern' => '#^/' . $row[0] . '$#',
             'methods' => $row[1],
             'needs'   => $row[2],
         );

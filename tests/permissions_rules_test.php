@@ -106,6 +106,11 @@ foreach ( array(
     ok( null === hippoo_permissions_find_grant_rule( $route, 'GET' ), "no rule for $route" );
 }
 
+// test_invoice_routes
+ok( null !== hippoo_permissions_find_grant_rule( '/wc-hippoo-invoice/v1/invoice/7', 'GET' ), 'invoice has a rule' );
+ok( null !== hippoo_permissions_find_grant_rule( '/wc-hippoo-invoice/v1/shipping-label/7', 'GET' ), 'shipping label has a rule' );
+ok( null === hippoo_permissions_find_grant_rule( '/wc-hippoo-invoice/v1/setting', 'GET' ), 'invoice settings have no rule' );
+
 // test_methods_respected
 ok( null === hippoo_permissions_find_grant_rule( '/wc/v3/reports/sales', 'POST' ), 'reports are read only' );
 ok( null === hippoo_permissions_find_grant_rule( '/wc/v3/refunds', 'POST' ), 'refunds are read only' );
@@ -146,7 +151,7 @@ ok( $error === hippoo_permissions_track_request_end( $error, array(), $outer ), 
 
 // test_table_shape
 $rules = hippoo_permissions_grant_rules();
-ok( 19 === count( $rules ), 'grant table has 19 rows' );
+ok( 21 === count( $rules ), 'grant table has 21 rows' );
 foreach ( $rules as $i => $rule ) {
     ok( false !== @preg_match( $rule['pattern'], '' ), "row $i pattern compiles" );
 }
