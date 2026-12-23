@@ -1,0 +1,153 @@
+<?php
+/**
+ * Hippoo Permissions – which WooCommerce REST routes a managed role may be granted
+ *
+ * A role managed in Hippoo's Role & permissions settings is given extra WooCommerce
+ * REST access only for the routes below (the ones the Hippoo app uses), and only when
+ * the role holds every permission the row needs. Anything else is left to
+ * WooCommerce's own capability check.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+// ---------------------------------------------------------------------------
+// Grant table
+// ---------------------------------------------------------------------------
+
+/**
+ * Routes a managed role can be granted.
+ *
+ * Each row: 'pattern' (anchored regex on the route without trailing slash),
+ * 'methods' (empty = any method) and 'needs' (section/key pairs that must all be granted).
+ */
+function hippoo_permissions_grant_rules() {
+    $read = array( 'GET', 'HEAD' );
+    $any  = array();
+
+    $rows = array(
+        array( 'orders(?:/\d+)?', $any, array( array( 'orders', 'access_orders' ) ) ),
+        array( 'orders/\d+/notes(?:/\d+)?', $any, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'order_notes' ) ) ),
+        array( '(?:orders/\d+/)?refunds(?:/\d+)?', $read, array( array( 'orders', 'access_orders' ), array( 'orders', 'order_details' ), array( 'orders', 'order_totals' ) ) ),
+        array( 'products(?:/\d+)?', $any, array( array( 'products', 'access_products' ) ) ),
+        array( 'products/\d+/variations(?:/\d+)?', $any, array( array( 'products', 'access_products' ) ) ),
+        array( 'products/categories(?:/\d+)?', $any, array( array( 'products', 'access_categories' ) ) ),
+        array( 'products/tags(?:/\d+)?', $any, array( array( 'products', 'access_tags' ) ) ),
+        array( 'products/brands(?:/\d+)?', $any, array( array( 'products', 'access_brands' ) ) ),
+        array( 'products/shipping_classes(?:/\d+)?', $any, array( array( 'products', 'access_shipping_classes' ) ) ),
+        array( 'products/attributes(?:/\d+(?:/terms(?:/\d+)?)?)?', $any, array( array( 'products', 'access_attributes' ) ) ),
+        array( 'products/reviews(?:/\d+)?', $any, array( array( 'reviews', 'access_reviews' ) ) ),
+        array( 'customers(?:/\d+)?', $any, array( array( 'customers', 'access_customers' ) ) ),
+        array( 'coupons(?:/\d+)?', $any, array( array( 'coupons', 'access_coupons' ) ) ),
+        array( 'reports/(?:sales|top_sellers|orders/totals)', $read, array( array( 'analytics', 'show_sale_analytics' ) ) ),
+        array( 'settings/general(?:/[\w-]+)?', $any, array( array( 'settings', 'show_shop_settings' ) ) ),
+        array( 'data/(?:currencies(?:/current)?|countries)', $read, array( array( 'general', 'enable_access' ) ) ),
+        array( 'shipping_methods', $read, array( array( 'general', 'enable_access' ) ) ),
+        array( 'payment_gateways', $read, array( array( 'orders', 'access_orders' ) ) ),
+        array( 'taxes/classes', $read, array( array( 'products', 'access_products' ) ) ),
+    );
+
+    $rules = array();
+    foreach ( $rows as $row ) {
+        $rules[] = array(
+            'pattern' => '#^/wc/v[1-3]/' . $row[0] . '$#',
+            'methods' => $row[1],
+            'needs'   => $row[2],
+        );
+    }
+
+    return $rules;
+}
+
+/** First grant row matching the route and method, or null. */
+function hippoo_permissions_find_grant_rule( $route, $method ) {
+    $route  = untrailingslashit( (string) $route );
+    $method = strtoupper( (string) $method );
+
+    foreach ( hippoo_permissions_grant_rules() as $rule ) {
+        if ( ! empty( $rule['methods'] ) && ! in_array( $method, $rule['methods'], true ) ) {
+            continue;
+        }
+
+        if ( preg_match( $rule['pattern'], $route ) ) {
+            return $rule;
+        }
+    }
+
+    return null;
+}
+
+/** Whether a request method changes data. */
+function hippoo_permissions_is_write_method( $method ) {
+    return ! in_array( strtoupper( (string) $method ), array( 'GET', 'HEAD', 'OPTIONS' ), true );
+}
+
+/** Whether the current user's Hippoo role is granted this route and method. */
+function hippoo_permissions_request_is_granted( $route, $method ) {
+    if ( true !== hippoo_permissions_has_role_access( 'general', 'enable_access' ) ) {
+        return false;
+    }
+
+    $rule = hippoo_permissions_find_grant_rule( $route, $method );
+
+    if ( null === $rule ) {
+        return false;
+    }
+
+    foreach ( $rule['needs'] as $need ) {
+        if ( true !== hippoo_permissions_has_role_access( $need[0], $need[1] ) ) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+
+// ---------------------------------------------------------------------------
+// Current REST request
+// ---------------------------------------------------------------------------
+
+// WooCommerce's permission filter is not told which route is being checked, so the
+// request being handled is tracked here. A stack, because a callback can run another
+// request (rest_do_request, batch) before its own finishes.
+
+/** Stack of REST requests being handled. */
+function &hippoo_permissions_request_stack() {
+    static $stack = array();
+    return $stack;
+}
+
+/** rest_request_before_callbacks: a request is about to be checked and run. */
+function hippoo_permissions_track_request_start( $response, $handler, $request ) {
+    $stack   = &hippoo_permissions_request_stack();
+    $stack[] = $request;
+    return $response;
+}
+
+/**
+ * rest_request_after_callbacks: that request is done.
+ *
+ * Removes this request and anything left above it, so one missed end can't leave a
+ * finished request current.
+ */
+function hippoo_permissions_track_request_end( $response, $handler, $request ) {
+    $stack = &hippoo_permissions_request_stack();
+
+    for ( $i = count( $stack ) - 1; $i >= 0; $i-- ) {
+        if ( $stack[ $i ] === $request ) {
+            array_splice( $stack, $i );
+            break;
+        }
+    }
+
+    return $response;
+}
+
+/** The REST request being handled, or null outside a REST request. */
+function hippoo_permissions_current_request() {
+    $stack = &hippoo_permissions_request_stack();
+    $top   = end( $stack );
+    return $top instanceof WP_REST_Request ? $top : null;
+}

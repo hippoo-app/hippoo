@@ -18,6 +18,8 @@ function hippoo_permissions_register_rest_filters() {
     // General
     add_filter( 'woocommerce_rest_check_permissions', 'hippoo_permissions_override_woocommerce_permissions', 9999, 4 );
     add_filter( 'rest_pre_dispatch', 'hippoo_permissions_block_unauthorized_access', 9999, 3 );
+    add_filter( 'rest_request_before_callbacks', 'hippoo_permissions_track_request_start', 0, 3 );
+    add_filter( 'rest_request_after_callbacks', 'hippoo_permissions_track_request_end', 0, 3 );
 
     // Orders
     add_filter( 'woocommerce_rest_shop_order_object_query', 'hippoo_permissions_filter_orders_query', 99, 2 );
@@ -49,26 +51,38 @@ function hippoo_permissions_register_rest_filters() {
 // General access
 // ---------------------------------------------------------------------------
 
-/** Override WooCommerce REST permissions based on the current user's role. */
+/**
+ * Override WooCommerce REST permissions based on the current user's role.
+ *
+ * A managed role is granted only the routes in hippoo_permissions_grant_rules() that it
+ * holds the permissions for. Everything else keeps WooCommerce's own answer.
+ */
 function hippoo_permissions_override_woocommerce_permissions( $permission, $context, $object_id, $post_type ) {
     $perms = hippoo_permissions_get_user_permissions();
 
-    // Admin or no restrictions - default permission.
-    if ( null === $perms || false === $perms || ! is_array( $perms ) ) {
+    // Admin, logged out, or a role Hippoo doesn't manage - default permission.
+    if ( ! is_array( $perms ) ) {
         return $permission;
     }
 
-    $general_perms = $perms['general'] ?? array();
-
-    if ( ! empty( $general_perms['read_only'] ) ) {
-        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-
-        if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
-            return false;  // Proper 403
-        }
+    // Outside a REST request (WP-CLI, cron, abilities) - default permission.
+    $request = hippoo_permissions_current_request();
+    if ( null === $request ) {
+        return $permission;
     }
 
-    return true;
+    // The request's own method, so ?_method= and method-override headers count.
+    $method = $request->get_method();
+
+    if ( ! empty( $perms['general']['read_only'] ) && hippoo_permissions_is_write_method( $method ) ) {
+        return false;  // Proper 403
+    }
+
+    if ( hippoo_permissions_request_is_granted( $request->get_route(), $method ) ) {
+        return true;
+    }
+
+    return $permission;
 }
 
 /** Block REST requests that are not allowed for the current user's role. */
