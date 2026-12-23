@@ -26,6 +26,9 @@ function hippoo_permissions_register_rest_filters() {
     add_filter( 'woocommerce_rest_prepare_shop_order_object', 'hippoo_permissions_filter_orders_response', 99, 3 );
     add_filter( 'rest_request_after_callbacks', 'hippoo_permissions_filter_order_count_response', 99, 3 );
 
+    // Payment gateways
+    add_filter( 'woocommerce_rest_prepare_payment_gateway', 'hippoo_permissions_filter_payment_gateway_response', 99, 3 );
+
     // Products
     add_filter( 'woocommerce_rest_product_object_query', 'hippoo_permissions_filter_products_query', 99, 2 );
     add_filter( 'woocommerce_rest_prepare_product_object', 'hippoo_permissions_filter_products_response', 99, 3 );
@@ -257,6 +260,19 @@ function hippoo_permissions_filter_orders_query( $args, $request ) {
 function hippoo_permissions_filter_orders_response( $response, $order, $request ) {
     $data = $response->get_data();
 
+    // The order key opens the customer's order page. Without access to the customer's
+    // details it is only given for orders awaiting payment, which need it for the pay link.
+    if (
+        (
+            false === hippoo_permissions_has_role_access( 'orders', 'order_details' ) ||
+            false === hippoo_permissions_has_role_access( 'orders', 'customer_info' )
+        ) &&
+        ! $order->needs_payment()
+    ) {
+        $data['order_key']   = '';
+        $data['payment_url'] = '';
+    }
+
     if ( false === hippoo_permissions_has_role_access( 'orders', 'order_details' ) ) {
         $data['billing']  = array();
         $data['shipping'] = array();
@@ -375,6 +391,18 @@ function hippoo_permissions_filter_orders_response( $response, $order, $request 
     }
 
     $response->set_data( $data );
+
+    return $response;
+}
+
+/** Reduce payment gateways to what the app shows; their settings can hold API secrets. */
+function hippoo_permissions_filter_payment_gateway_response( $response, $gateway, $request ) {
+    if ( ! is_array( hippoo_permissions_get_user_permissions() ) ) {
+        return $response;
+    }
+
+    $visible = array( 'id', 'title', 'description', 'order', 'enabled', 'method_title' );
+    $response->set_data( array_intersect_key( $response->get_data(), array_flip( $visible ) ) );
 
     return $response;
 }
